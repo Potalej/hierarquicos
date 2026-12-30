@@ -2,7 +2,7 @@ PROGRAM forces_time_and_error
     USE octree_mod
     USE omp_lib
     USE initial_values_mod
-    USE forces_mod
+    USE direct_forces_mod
     IMPLICIT NONE
 
     INTEGER, PARAMETER :: pf  = SELECTED_REAL_KIND(15, 307)
@@ -10,7 +10,7 @@ PROGRAM forces_time_and_error
     ! Test: Reproducing the results of McMillan and Aarseth.
     CALL test_mcmillan_aarseth_results()
 
-    ! Test: N between 1e3 and 5e4
+    ! Test: N between 1e3 and 5e5
     CALL test_multipoles_bigger_N()
 
     ! Test: Sequential
@@ -120,17 +120,17 @@ SUBROUTINE test_multipoles_bigger_N ()
     
     NAMELIST /preset/ number_of_threads, number_of_tests, thetas, eps, Nmin, Nmax, Nstep
 
-    out_dir = "out/bigger_N/"
+    out_dir = "out/bigger_N_2/"
     CALL SYSTEM("mkdir -p "//TRIM(out_dir))
 
-    number_of_threads = 25
+    number_of_threads = 30
     number_of_tests = 20
     eps = 0.0_pf
     thetas = (/0.25_pf, 0.5_pf, 0.75_pf, 1.0_pf/)
 
     Nmin = 1000
-    Nmax = 50000
-    Nstep = 1000
+    Nmax = 200000
+    Nstep = 20
 
     ! preset file
     OPEN(file, file=TRIM(out_dir)//"preset.nml")
@@ -140,18 +140,44 @@ SUBROUTINE test_multipoles_bigger_N ()
     ! tests
     print *, '# monopole'
     OPEN(file, file = TRIM(out_dir)//"test_monopole.txt", status="replace")
-    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 10)
+    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 30)
     CLOSE(file)
 
     print *, '# quadrupole'
     OPEN(file, file = TRIM(out_dir)//"test_quadrupole.txt", status="replace")
-    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 11)
+    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 31)
     CLOSE(file)
 
     print *, '# octupole'
     OPEN(file, file = TRIM(out_dir)//"test_octupole.txt", status="replace")
-    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 12)
+    CALL test_forces_time(Nmin, Nmax, Nstep, thetas, eps**2, number_of_tests, file, number_of_threads, 32)
     CLOSE(file)
+END SUBROUTINE
+
+SUBROUTINE log_list (Nmin, Nmax, qntt, Nlist)
+    INTEGER, INTENT(IN) :: Nmin, Nmax, qntt
+    INTEGER, ALLOCATABLE, INTENT(OUT) :: Nlist(:)
+    DOUBLE PRECISION :: logmin, logmax, dlog
+    INTEGER :: i
+
+    ALLOCATE(Nlist(qntt))
+
+    IF (qntt == 1) THEN
+        Nlist(1) = Nmin
+        RETURN
+    END IF
+
+    logmin = LOG10(DBLE(Nmin))
+    logmax = LOG10(DBLE(Nmax))
+    dlog   = (logmax - logmin) / DBLE(qntt - 1)
+
+    DO i = 1, qntt
+        Nlist(i) = NINT(10.0D0**(logmin + DBLE(i - 1) * dlog))
+    END DO
+
+    ! Garante os extremos exatos, sem erro de arredondamento
+    Nlist(1)    = Nmin
+    Nlist(qntt) = Nmax
 END SUBROUTINE
 
 SUBROUTINE test_multipoles_sequential ()
@@ -213,7 +239,13 @@ SUBROUTINE test_forces_time (Nmin, Nmax, Nstep, thetas, eps2, tests, file, nt, m
     CLASS(OctreeType), ALLOCATABLE :: tree
     REAL(pf) :: a_scale
 
-    DO N = Nmin, Nmax, Nstep
+    INTEGER, ALLOCATABLE :: list_Ns(:)
+    INTEGER :: Ni
+
+    CALL log_list(Nmin, Nmax, Nstep, list_Ns)
+
+    DO Ni = 1, Nstep
+        N = list_Ns(Ni)
         PRINT *, 'N=', N
         ALLOCATE(m(N))
         ALLOCATE(qs(3,N), ps(3,N))
@@ -269,6 +301,11 @@ SUBROUTINE test_forces_time (Nmin, Nmax, Nstep, thetas, eps2, tests, file, nt, m
                         CALL tree % dehnen_eval(theta, eps2, 1.0_pf, forces)
                     time_finish = omp_get_wtime()
                     total = time_finish - time_start + time_generate_tree
+                ELSE IF (method == 30 .OR. method == 31 .OR. method == 32) THEN
+                    time_start = omp_get_wtime()
+                        CALL tree % forces_groups(theta, 1.0_pf, eps2, forces, nt)
+                    time_finish = omp_get_wtime()
+                    total = time_finish - time_start + time_generate_tree    
                 ELSE
                     STOP "method not identified!"
                 ENDIF

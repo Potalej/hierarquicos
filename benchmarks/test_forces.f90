@@ -215,7 +215,7 @@ SUBROUTINE test_forces_time (N_list, thetas, eps2, tests, file, nt, method, eval
                     ! Dehnen
                     CASE (20, 21, 22)
                         time_start = omp_get_wtime()
-                            CALL tree % dehnen_eval(theta, eps2, 1.0_pf, forces)
+                            CALL tree % dehnen_eval(theta, eps2, 1.0_pf, forces, nt)
                         time_finish = omp_get_wtime()
 
                     ! Optimized Barnes-Hut
