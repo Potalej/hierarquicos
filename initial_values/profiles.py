@@ -13,7 +13,7 @@ def homogeneous_sphere_profile (N:int, rho0:float, R:float):
   m = np.zeros(N, order='F')
   qs = np.zeros((3,N), order='F')
   ps = np.zeros((3,N), order='F')
-  iv.initial_values_mod.api(-1, -1, True, False, "homogeneous", [1.0, R, rho0], m, qs, ps)
+  iv.initial_values_mod.api(-1, -1, True, False, "homogeneous", [1.0, R], m, qs, ps)
   
   return m, qs, ps
   
@@ -28,13 +28,13 @@ def example_homogeneous_sphere ():
   plt.figure(figsize=(5,4))
   plt.xlim(-5., 5.)
   plt.ylim(-5., 5.)
-  plt.title(r"Homogeneous Sphere Profile $(R=3, N=10^4)$")
+  plt.title(r"Esfera Homogênea $(R=3, N=10^4)$")
   plt.scatter(x, y, c=z, cmap='viridis', s=5)
   plt.axis("equal")
   cbar = plt.colorbar()
   cbar.set_label(r'$z$', rotation=0)
   plt.tight_layout()
-  plt.savefig("img/homogeneous_sphere.png")
+  plt.savefig("img/esfera_homogenea.png")
 
 """
 PLUMMER SPHERE PROFILE

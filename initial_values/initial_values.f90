@@ -331,11 +331,10 @@ SUBROUTINE generate_initial_values_hernquist_isotropic (N, r, vr, size_qs, pars)
         ! get the maximum of the distribution v^2 f(E)
         max_qvn = hernquist_maximum_pdf(r(i), pars)
 
-        ! TODO
         counter = 0
         von_neumann: DO WHILE (.TRUE.)
             CALL random_number(yvn)
-            IF (counter == 100) THEN
+            IF (counter == 10000) THEN
                 STOP "Too many attempts to sample with von Neumann, try again"
             ENDIF
             counter = counter + 1

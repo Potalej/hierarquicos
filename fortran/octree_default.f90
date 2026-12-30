@@ -44,7 +44,7 @@
 !  and using the Marcello (2017) correction to conserve angular
 !  momentum. To evaluate the forces, call the "dehnen_eval" routine:
 !
-!       CALL tree % dehnen_eval(theta2, eps2, G, fs)
+!       CALL tree % dehnen_eval(theta2, eps2, G, fs, nt)
 !
 !  At the moment, the parallelization is on the mutual interaction phase,
 !  where the mutual lists are made and, at some moment, the interactions
@@ -217,7 +217,7 @@ SUBROUTINE pre_init (self, m, method_par, collide_par, radii, group_size)
 
         ! allocate the other vectors
         IF (self % N >= 1000) THEN
-            self % max_number_of_nodes = 3 * self % N
+            self % max_number_of_nodes = 5 * self % N
         ELSE
             self % max_number_of_nodes = 10 * self % N
         ENDIF
